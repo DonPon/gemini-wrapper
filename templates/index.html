@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Gemini Chat</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-[#131314] text-gray-200 h-screen flex flex-col">
+
+    <header class="p-4 border-b border-gray-800 text-center font-bold text-xl">
+        Gemini 3 Flash
+    </header>
+
+    <main id="chat-box" class="flex-1 overflow-y-auto p-6 space-y-6 max-w-4xl mx-auto w-full">
+        </main>
+
+    <footer class="p-6">
+        <div class="max-w-4xl mx-auto flex gap-3 bg-[#1e1f20] p-3 rounded-2xl border border-gray-700 shadow-xl">
+            <input type="text" id="user-input" 
+                   class="flex-1 bg-transparent px-4 py-2 outline-none text-lg" 
+                   placeholder="Pregúntale lo que quieras..."
+                   onkeypress="if(event.key === 'Enter') sendMessage()">
+            <button onclick="sendMessage()" 
+                    class="bg-white text-black font-bold px-6 py-2 rounded-xl hover:bg-gray-200 transition">
+                Enviar
+            </button>
+        </div>
+    </footer>
+
+    <script>
+        let messageHistory = [];  // Almacenar historial de mensajes
+
+        async function sendMessage() {
+            const input = document.getElementById('user-input');
+            const chatBox = document.getElementById('chat-box');
+            const sendBtn = event?.target;
+            const msg = input.value.trim();
+            
+            if(!msg) return;
+
+            // Disable input and button
+            input.disabled = true;
+            if(sendBtn) sendBtn.disabled = true;
+
+            // Render user message
+            chatBox.innerHTML += `
+                <div class="flex justify-end">
+                    <div class="bg-[#2b2d2f] px-4 py-2 rounded-2xl max-w-[80%]">${escapeHtml(msg)}</div>
+                </div>`;
+            
+            // Agregar mensaje del usuario al historial
+            messageHistory.push({ role: "user", content: msg });
+            
+            // Show loading indicator
+            chatBox.innerHTML += `
+                <div class="flex justify-start" id="loading">
+                    <div class="bg-transparent border border-gray-800 px-4 py-4 rounded-2xl">
+                        <span class="animate-pulse">Gemini está pensando...</span>
+                    </div>
+                </div>`;
+            
+            input.value = '';
+            chatBox.scrollTop = chatBox.scrollHeight;
+
+            try {
+                const response = await fetch('/chat', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify({ 
+                        message: msg,
+                        history: messageHistory.slice(0, -1)  // Enviar historial sin el mensaje actual
+                    })
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Server error: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                
+                // Agregar respuesta al historial
+                messageHistory.push({ role: "model", content: data.response });
+                
+                // Remove loading indicator
+                document.getElementById('loading')?.remove();
+
+                // Render Gemini response
+                chatBox.innerHTML += `
+                    <div class="flex justify-start">
+                        <div class="bg-transparent border border-gray-800 px-4 py-4 rounded-2xl w-full leading-relaxed whitespace-pre-wrap">
+                            ${escapeHtml(data.response)}
+                        </div>
+                    </div>`;
+            } catch (e) {
+                console.error("Error:", e);
+                
+                // Remove loading indicator
+                document.getElementById('loading')?.remove();
+                
+                // Show error message
+                chatBox.innerHTML += `
+                    <div class="flex justify-start">
+                        <div class="bg-red-900 bg-opacity-50 border border-red-700 px-4 py-4 rounded-2xl w-full">
+                            ❌ Error: ${escapeHtml(e.message)}
+                        </div>
+                    </div>`;
+            } finally {
+                // Re-enable input and button
+                input.disabled = false;
+                if(sendBtn) sendBtn.disabled = false;
+                input.focus();
+            }
+            
+            chatBox.scrollTop = chatBox.scrollHeight;
+        }
+
+        function escapeHtml(text) {
+            const map = {
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#039;'
+            };
+            return text.replace(/[&<>"']/g, m => map[m]);
+        }
+    </script>
+</body>
+</html>
