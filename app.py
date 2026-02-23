@@ -18,6 +18,7 @@ def chat():
     data = request.json
     user_message = data.get("message")
     history = data.get("history", [])  # Obtener historial de mensajes
+    model = data.get("model", "gemini-flash-latest")
 
     # Convertir historial a formato de Gemini
     contents = []
@@ -30,7 +31,7 @@ def chat():
     contents.append(types.Content(role="user", parts=[types.Part(text=user_message)]))
 
     response = client.models.generate_content(
-        model="gemma-3-27b-it",
+        model=model,
         contents=contents,
     )
 

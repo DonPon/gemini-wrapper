@@ -16,6 +16,11 @@
 
     <footer class="p-6">
         <div class="max-w-4xl mx-auto flex gap-3 bg-[#1e1f20] p-3 rounded-2xl border border-gray-700 shadow-xl">
+            <select id="model-select" class="bg-transparent text-sm px-3 py-2 rounded-md border border-gray-700 text-gray-200">
+                 <option value="gemini-flash-latest" selected>gemini flash lite latest</option>
+                 <option value="gemini-2.5-flash">Gemini 2.5 Flash</option>
+                 <option value="gemma-3-27b-it">gemma-3-27b-it</option>
+            </select>
             <input type="text" id="user-input" 
                    class="flex-1 bg-transparent px-4 py-2 outline-none text-lg" 
                    placeholder="Pregúntale lo que quieras..."
@@ -63,12 +68,15 @@
             chatBox.scrollTop = chatBox.scrollHeight;
 
             try {
+                const model = document.getElementById('model-select')?.value || 'gemini-flash-latest';
+
                 const response = await fetch('/chat', {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({ 
                         message: msg,
-                        history: messageHistory.slice(0, -1)  // Enviar historial sin el mensaje actual
+                        history: messageHistory.slice(0, -1),  // Enviar historial sin el mensaje actual
+                        model: model
                     })
                 });
                 
